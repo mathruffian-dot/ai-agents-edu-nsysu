@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Agents 在教育的應用 — 中山大學師培生研習</title>
+<style>
+  /* ===== 全域設定 ===== */
+  :root{
+    --bg:#0d1117;
+    --bg2:#161b22;
+    --panel:#1c2330;
+    --line:#2b3444;
+    --ink:#e6edf3;
+    --sub:#9aa7b8;
+    --accent:#4dd0e1;     /* 青 */
+    --accent2:#ffca28;    /* 黃 */
+    --good:#66bb6a;       /* 綠 */
+    --bad:#ef5350;        /* 紅 */
+    --purple:#b388ff;
+    --font: "PingFang TC","Microsoft JhengHei","Noto Sans TC",-apple-system,sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  html,body{height:100%;}
+  body{
+    background:var(--bg);
+    color:var(--ink);
+    font-family:var(--font);
+    overflow:hidden;
+  }
+
+  /* ===== 投影片容器 ===== */
+  .deck{position:relative;width:100vw;height:100vh;}
+  .slide{
+    position:absolute;inset:0;
+    display:none;
+    flex-direction:column;
+    justify-content:center;
+    padding:5.5vh 7vw;
+    opacity:0;
+    transition:opacity .35s ease;
+  }
+  .slide.active{display:flex;opacity:1;}
+
+  /* 段落分隔頁 */
+  .slide.section{
+    background:radial-gradient(circle at 30% 30%,#15212e,var(--bg) 70%);
+    justify-content:center;align-items:flex-start;
+  }
+  .slide.cover{
+    background:radial-gradient(circle at 70% 20%,#1a2b3a,var(--bg) 65%);
+    justify-content:center;
+  }
+
+  /* ===== 文字樣式 ===== */
+  h1{font-size:clamp(34px,5vw,68px);line-height:1.12;letter-spacing:.5px;}
+  h2{font-size:clamp(26px,3.4vw,44px);line-height:1.2;margin-bottom:2.2vh;}
+  h2 .num{color:var(--accent);font-size:.62em;font-weight:700;margin-right:.4em;}
+  h3{font-size:clamp(18px,1.7vw,24px);color:var(--accent);margin-bottom:1vh;}
+  p,li{font-size:clamp(15px,1.55vw,21px);line-height:1.6;color:var(--ink);}
+  .sub{color:var(--sub);}
+  .big{font-size:clamp(28px,3.6vw,50px);line-height:1.3;font-weight:700;}
+  .accent{color:var(--accent);}
+  .accent2{color:var(--accent2);}
+  .good{color:var(--good);} .bad{color:var(--bad);} .purple{color:var(--purple);}
+  .kicker{
+    display:inline-block;font-size:clamp(13px,1.2vw,16px);font-weight:700;
+    letter-spacing:3px;color:var(--accent2);text-transform:uppercase;margin-bottom:2vh;
+  }
+  .eyebrow{color:var(--sub);font-size:clamp(14px,1.3vw,18px);margin-bottom:1.4vh;letter-spacing:1px;}
+  ul{list-style:none;}
+  ul li{position:relative;padding-left:1.5em;margin:1.1vh 0;}
+  ul li::before{content:"▹";position:absolute;left:0;color:var(--accent);}
+  .quote{font-size:clamp(24px,3.2vw,42px);line-height:1.4;font-weight:700;}
+  .quote .mark{color:var(--accent);}
+
+  /* ===== 卡片/表格 ===== */
+  .grid{display:grid;gap:1.6vh 1.6vw;}
+  .card{
+    background:var(--panel);border:1px solid var(--line);border-radius:14px;
+    padding:2.2vh 1.6vw;
+  }
+  .card h3{margin-bottom:.8vh;}
+  .card .tag{font-size:.8em;color:var(--sub);}
+
+  table{border-collapse:collapse;width:100%;font-size:clamp(13px,1.35vw,19px);}
+  th,td{border:1px solid var(--line);padding:1.1vh 1vw;text-align:left;vertical-align:top;}
+  thead th{background:var(--bg2);color:var(--accent);font-weight:700;}
+  tbody tr:nth-child(even){background:rgba(255,255,255,.02);}
+  td .hl{color:var(--accent2);font-weight:700;}
+  caption{caption-side:bottom;color:var(--sub);font-size:.8em;margin-top:1vh;text-align:left;}
+
+  /* 階層條 */
+  .tier{display:flex;align-items:center;gap:1.2vw;margin:1.3vh 0;
+    background:var(--panel);border:1px solid var(--line);border-left:5px solid var(--accent);
+    border-radius:12px;padding:1.6vh 1.4vw;}
+  .tier .no{font-size:clamp(22px,2.6vw,38px);font-weight:800;color:var(--accent);min-width:1.6em;}
+  .tier.t2{border-left-color:var(--accent2);} .tier.t2 .no{color:var(--accent2);}
+  .tier.t3{border-left-color:var(--purple);} .tier.t3 .no{color:var(--purple);}
+  .tier .body{flex:1;}
+  .tier .body b{font-size:clamp(16px,1.7vw,24px);}
+  .tier .body span{color:var(--sub);font-size:.92em;}
+  .chips{display:flex;flex-wrap:wrap;gap:.5vw;margin-top:.7vh;}
+  .chip{background:var(--bg2);border:1px solid var(--line);border-radius:999px;
+    padding:.4vh .9vw;font-size:clamp(12px,1.2vw,16px);color:var(--ink);}
+
+  /* 暖身投票占位 */
+  .poll{
+    margin-top:2.5vh;border:2px dashed var(--line);border-radius:16px;
+    padding:4vh 2vw;text-align:center;background:rgba(77,208,225,.04);
+  }
+  .poll .q{font-size:clamp(22px,2.8vw,38px);font-weight:700;line-height:1.4;}
+  .poll .note{margin-top:2vh;color:var(--sub);font-size:.95em;}
+  .qr{display:inline-block;margin-top:1.5vh;padding:1.2vh 1.6vw;border:1px solid var(--line);
+    border-radius:10px;color:var(--accent2);font-weight:700;letter-spacing:1px;}
+
+  /* 對比兩欄 */
+  .vs{display:grid;grid-template-columns:1fr auto 1fr;gap:1.2vw;align-items:stretch;margin-top:2vh;}
+  .vs .col{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:2.4vh 1.6vw;}
+  .vs .col.left{border-top:4px solid var(--sub);}
+  .vs .col.right{border-top:4px solid var(--good);}
+  .vs .mid{display:flex;align-items:center;font-size:clamp(20px,2.4vw,34px);color:var(--accent2);font-weight:800;}
+  .vs h3{color:inherit;font-size:clamp(17px,1.7vw,24px);margin-bottom:1.2vh;}
+  .vs .col.left h3{color:var(--sub);} .vs .col.right h3{color:var(--good);}
+
+  /* ===== 頁尾控制 ===== */
+  .bar{position:fixed;left:0;bottom:0;height:5px;background:var(--accent);width:0;
+    transition:width .35s ease;z-index:30;}
+  .hud{position:fixed;right:2vw;bottom:2.2vh;color:var(--sub);font-size:14px;z-index:30;
+    letter-spacing:1px;background:rgba(13,17,23,.6);padding:.4vh .8vw;border-radius:8px;}
+  .brand{position:fixed;left:2vw;bottom:2.2vh;color:var(--sub);font-size:13px;z-index:30;letter-spacing:1px;}
+  .hint{position:fixed;left:50%;bottom:2.2vh;transform:translateX(-50%);color:#54607a;font-size:12px;z-index:30;}
+
+  /* 四大條件徽章 */
+  .conds{display:flex;gap:.6vw;flex-wrap:wrap;margin-top:1.5vh;}
+  .cond{background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:1vh 1vw;flex:1;min-width:160px;}
+  .cond b{color:var(--accent);display:block;font-size:clamp(15px,1.5vw,20px);}
+  .cond span{color:var(--sub);font-size:.88em;}
+
+  /* ===== AI 生成底圖（深色遮罩確保白字可讀）===== */
+  #s-cover{background:linear-gradient(100deg,rgba(13,17,23,.86) 38%,rgba(13,17,23,.55)),url('generated/cover-main_20260618_093101.png') center/cover;}
+  #s-agent{background:linear-gradient(rgba(13,17,23,.74),rgba(13,17,23,.84)),url('generated/sec-agent_20260618_093124.png') center/cover;}
+  #s-four{background:linear-gradient(rgba(13,17,23,.74),rgba(13,17,23,.84)),url('generated/sec-four_20260618_093145.png') center/cover;}
+  #s-demo{background:linear-gradient(rgba(13,17,23,.72),rgba(13,17,23,.85)),url('generated/sec-demo_20260618_093216.png') center/cover;}
+  #s-security{background:linear-gradient(rgba(13,17,23,.74),rgba(13,17,23,.86)),url('generated/sec-security_20260618_093238.png') center/cover;}
+  #s-closing{background:linear-gradient(rgba(13,17,23,.80),rgba(13,17,23,.78)),url('generated/closing-warm_20260618_093307.png') center/cover;}
+  #s-thanks{background:linear-gradient(100deg,rgba(13,17,23,.86) 40%,rgba(13,17,23,.58)),url('generated/thanks_20260618_093328.png') center/cover;}
+</style>
+</head>
+<body>
+<div class="deck" id="deck">
+
+  <!-- 1 封面 -->
+  <section class="slide cover active" id="s-cover">
+    <span class="kicker">中山大學 · 師資培育中心研習</span>
+    <h1>AI Agents <span class="accent">在教育的應用</span><br>從「會說」到「會做事」的 AI</h1>
+    <p class="eyebrow" style="margin-top:3vh">當未來的老師,遇上會自己動手的 AI</p>
+    <p class="sub" style="margin-top:1vh">講者：宋睿偉（三師爸）　|　2026.06.18　|　90 分鐘</p>
+  </section>
+
+  <!-- 2 路線圖 -->
+  <section class="slide">
+    <span class="kicker">今天的路線</span>
+    <h2>90 分鐘,我們一起走過五站</h2>
+    <div class="grid" style="grid-template-columns:repeat(5,1fr);margin-top:2vh">
+      <div class="card"><h3>01</h3><b>暖身活動</b><p class="tag">按照提問來回答</p></div>
+      <div class="card"><h3>02</h3><b>到底什麼是 Agent</b><p class="tag">四大條件 · 七階段</p></div>
+      <div class="card"><h3>03</h3><b>四大 Agents</b><p class="tag">誰強在哪</p></div>
+      <div class="card"><h3>04</h3><b>循序 Demo</b><p class="tag">自己做→連工具→學生成品</p></div>
+      <div class="card"><h3>05</h3><b>反思與收尾</b><p class="tag">資安 · AI 改變不了的事</p></div>
+    </div>
+    <p class="sub" style="margin-top:3vh">你不用會寫程式。今天的目標只有一個：<span class="accent">看懂未來教室裡的 AI 長什麼樣子。</span></p>
+  </section>
+
+  <!-- 3 暖身活動 -->
+  <section class="slide">
+    <span class="kicker">暖身活動 · Padlet</span>
+    <h2>動手之前,先暖身一下</h2>
+    <p class="big" style="margin-top:2vh">掃 QR,一起到 <span class="accent">Padlet</span> 回答幾個問題。</p>
+    <p class="sub" style="margin-top:2.4vh">你現在的答案,等一下我們會回來看。</p>
+  </section>
+
+  <!-- 6 段落：什麼是 Agent -->
+  <section class="slide section" id="s-agent">
+    <span class="kicker">第一站</span>
+    <h1>到底什麼是 <span class="accent">AI Agent</span>?</h1>
+    <p class="sub" style="margin-top:2vh">一句話：生成式 AI 只有大腦,Agent 多了手腳。</p>
+  </section>
+
+  <!-- 7 一句話 -->
+  <section class="slide">
+    <span class="kicker">本質</span>
+    <p class="quote"><span class="mark">「</span>生成式 AI 只能<span class="accent2">說</span>,<br>AI 代理人能<span class="accent">動手做事</span>。<span class="mark">」</span></p>
+    <p class="sub" style="margin-top:3vh">ChatGPT 給你一段文字,你還要自己複製貼上去做。<br>Agent 直接讀檔、改檔、開瀏覽器、寫資料庫、把網站部署上線。</p>
+  </section>
+
+  <!-- 8 四大條件 -->
+  <section class="slide">
+    <span class="kicker">判準</span>
+    <h2>怎麼判斷它是不是 Agent?四大必要條件</h2>
+    <div class="conds">
+      <div class="cond"><b>① 目標導向</b><span>朝一個目標前進,不只回答一個問題</span></div>
+      <div class="cond"><b>② 自主行動</b><span>能操作工具、讀寫檔案,不只產出文字</span></div>
+      <div class="cond"><b>③ 迭代判斷</b><span>做完一步自己評估,再決定下一步</span></div>
+      <div class="cond"><b>④ 自我導向</b><span>自己決定步驟順序,不照預設流程走</span></div>
+    </div>
+    <p class="sub" style="margin-top:2.6vh">NN/g 的判斷口訣：<span class="accent">「它會迭代嗎?它會採取行動嗎?它會自己決定下一步嗎?」</span></p>
+    <p class="sub" style="margin-top:1vh">Anthropic 的分法：<b>Workflow＝人決定流程,Agent＝AI 自己決定流程。</b></p>
+  </section>
+
+  <!-- 9 對照 -->
+  <section class="slide">
+    <span class="kicker">一張表秒懂</span>
+    <h2>傳統聊天 AI　vs　AI Agent</h2>
+    <table>
+      <thead><tr><th>　</th><th>傳統聊天 AI</th><th>AI Agent</th></tr></thead>
+      <tbody>
+        <tr><td>輸出</td><td>給你一個<b>答案</b></td><td class="hl">幫你達成一個<b>結果</b></td></tr>
+        <tr><td>行動</td><td>只產出文字</td><td class="hl">操作工具、讀寫檔案、呼叫 API</td></tr>
+        <tr><td>流程</td><td>一問一答</td><td class="hl">多步驟迭代</td></tr>
+        <tr><td>錯誤處理</td><td>人發現錯誤後重新提問</td><td class="hl">AI 自己偵測錯誤並重試</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <!-- 10 七階段 -->
+  <section class="slide">
+    <span class="kicker">你會站在哪裡</span>
+    <h2>老師的數位教學進化七階段</h2>
+    <table>
+      <thead><tr><th>階段</th><th>描述</th><th>AI 參與度</th></tr></thead>
+      <tbody>
+        <tr><td>① 傳統講述</td><td>粉筆＋黑板＋口述</td><td>無</td></tr>
+        <tr><td>② 數位教材</td><td>PPT、影片、數位課本</td><td>無</td></tr>
+        <tr><td>③ 高互動教學</td><td>IRS 即時反饋、學生用平板</td><td>無</td></tr>
+        <tr><td>④ 用 AI 備課</td><td>ChatGPT/Gemini 幫忙出題、做教材</td><td>低（生成式）</td></tr>
+        <tr><td>⑤ 讓 AI 入課</td><td>AI 當助教,和學生互動</td><td>中</td></tr>
+        <tr><td>⑥ <span class="hl">用 Agent 備課</span></td><td>一句話觸發完整備課流程</td><td>高（Agent）</td></tr>
+        <tr><td>⑦ <span class="hl">用 Agent 入課</span></td><td>Agent 在課堂自主運作</td><td>最高</td></tr>
+      </tbody>
+    </table>
+    <p class="sub" style="margin-top:1.6vh">你們未來會從 ④ 起步 —— 但今天,我直接帶你看 <span class="accent">⑥ 和 ⑦</span> 長什麼樣子。</p>
+  </section>
+
+  <!-- 11 段落：四大 Agents -->
+  <section class="slide section" id="s-four">
+    <span class="kicker">第二站</span>
+    <h1>四大 <span class="accent">Agents</span></h1>
+    <p class="sub" style="margin-top:2vh">下面這四個,都是「有手腳」的 AI。你不用全裝,但未來該認得。</p>
+  </section>
+
+  <!-- 12 四大對照 -->
+  <section class="slide">
+    <span class="kicker">桌面版四天王</span>
+    <h2>四款 AI Agent 一次看懂</h2>
+    <table>
+      <thead><tr><th>　</th><th>Claude Code</th><th>Codex</th><th>AntiGravity</th><th>OpenCode</th></tr></thead>
+      <tbody>
+        <tr><td>開發商</td><td>Anthropic</td><td>OpenAI</td><td>Google</td><td>開源社群</td></tr>
+        <tr><td>費用</td><td>$20/月</td><td>$20/月</td><td class="hl">免費</td><td class="hl">免費</td></tr>
+        <tr><td>一句話定位</td><td>最強最穩、生態最完整</td><td>Office 整合、便宜</td><td>Google 全家桶最順</td><td>開源不綁定、可離線</td></tr>
+        <tr><td>師培生切角</td><td>想做最完整的事</td><td>已付費 ChatGPT 可順用</td><td>多數人都用 Google</td><td>零成本試水溫</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <!-- 13 收束 -->
+  <section class="slide">
+    <span class="kicker">給師培生的一句話</span>
+    <p class="quote"><span class="mark">「</span>沒有最強的 Agent,<br>只有<span class="accent">最適合當下任務</span>的 Agent。<span class="mark">」</span></p>
+    <p class="sub" style="margin-top:3vh">今天 demo 我用 Claude Code —— 但這套「怎麼跟 Agent 工作」的思維,<span class="accent">四款通用</span>。<br>工具會換,駕馭 AI 的能力是你的。</p>
+  </section>
+
+  <!-- 14 段落：Demo -->
+  <section class="slide section" id="s-demo">
+    <span class="kicker">第三站</span>
+    <h1>循序漸進 <span class="accent">Demo</span></h1>
+    <p class="sub" style="margin-top:2vh">自己動手　→　連接外部工具　→　做出給學生用的成品</p>
+  </section>
+
+  <!-- 15 Demo 地圖 -->
+  <section class="slide">
+    <span class="kicker">Demo 地圖</span>
+    <h2>三階層,一路把「Agent 程度」往上推</h2>
+    <div class="tier t1"><div class="no">一</div><div class="body"><b>Agent 自己動手</b> — <span>它會自己做出檔案</span>
+      <div class="chips"><span class="chip">整理檔案</span><span class="chip">出考卷</span><span class="chip">做簡報</span><span class="chip">做影片</span></div></div></div>
+    <div class="tier t2"><div class="no">二</div><div class="body"><b>Agent 連接外部工具</b> — <span>手腳伸出電腦,去操作別的平台</span>
+      <div class="chips"><span class="chip">Netlify 部署</span><span class="chip">Google Classroom</span><span class="chip">Padlet</span><span class="chip">NotebookLM</span></div></div></div>
+    <div class="tier t3"><div class="no">三</div><div class="body"><b>做出給學生用的成品</b> — <span>未來教室裡學生真的會碰到的東西</span>
+      <div class="chips"><span class="chip">數學遊戲（現場玩）</span><span class="chip">教學駕駛艙</span></div></div></div>
+  </section>
+
+  <!-- 16 第一階 -->
+  <section class="slide">
+    <span class="kicker">第一階 · Agent 自己動手</span>
+    <h2>它沒問你「下一步做什麼」—— 它自己決定</h2>
+    <div class="grid" style="grid-template-columns:repeat(2,1fr);margin-top:1vh">
+      <div class="card"><h3>a. 整理檔案</h3><p>一句話把一堆亂檔名 10 秒重命名、分類。<span class="sub">未來你一定遇到的痛點。</span></p></div>
+      <div class="card"><h3>b. 出考卷</h3><p>自動出題＋答案卷＋雙向細目表＋Bloom 分級。<span class="sub">較久,先讓它背景跑。</span></p></div>
+      <div class="card"><h3>c. 做簡報</h3><p>一份素材 → 一份有版面、有圖的教學簡報。</p></div>
+      <div class="card"><h3>d. 做影片</h3><p>把教材變成可上架的自學短片。</p></div>
+    </div>
+    <p class="sub" style="margin-top:1.8vh">回扣四大條件：<span class="accent">② 自主行動</span> —— 它真的動手做出了檔案。</p>
+  </section>
+
+  <!-- 17 第二階 -->
+  <section class="slide">
+    <span class="kicker">第二階 · Agent 連接外部工具</span>
+    <h2>MCP 就是 Agent 的「萬用插頭」</h2>
+    <div class="grid" style="grid-template-columns:repeat(2,1fr);margin-top:1vh">
+      <div class="card"><h3>a. Netlify 部署</h3><p>剛做好的網頁,一句話變成一個<span class="accent">真網址</span>,當場掃 QR 進站。</p></div>
+      <div class="card"><h3>b. Google Classroom</h3><p>建課程、派作業 —— Agent 直接操作你的教學平台。</p></div>
+      <div class="card"><h3>c. Padlet</h3><p>自動開看板、貼內容。<span class="sub">正好呼應開場的文字雲。</span></p></div>
+      <div class="card"><h3>d. NotebookLM</h3><p>讀 PDF → 產出 Podcast 與結構化摘要。</p></div>
+    </div>
+    <p class="sub" style="margin-top:1.8vh">回扣四大條件：<span class="accent">③ 迭代判斷</span> ＋ 串接工具 —— 它伸手到雲端,自己處理回來的結果。</p>
+  </section>
+
+  <!-- 18 第三階 -->
+  <section class="slide">
+    <span class="kicker">第三階 · 做出給學生用的成品</span>
+    <h2>從「看老師 demo」變成「自己當學生玩一次」</h2>
+    <div class="vs">
+      <div class="col right" style="border-top-color:var(--purple)">
+        <h3 style="color:var(--purple)">數學遊戲體驗</h3>
+        <p>掃 QR,<span class="accent2">大家手機一起玩</span>一輪。<br>這就是 Agent 幫你做出來、學生會碰到的形成性評量。</p>
+      </div>
+      <div class="mid">＋</div>
+      <div class="col right" style="border-top-color:var(--purple)">
+        <h3 style="color:var(--purple)">教學駕駛艙</h3>
+        <p>把整套教材變成一個互動教學網站。<br><span class="sub">Agent 能力的集大成。</span></p>
+      </div>
+    </div>
+    <p class="sub" style="margin-top:1.8vh">回扣四大條件：<span class="accent">④ 自我導向</span>＋完整 Agent —— 這些不是我寫程式寫的,是我「跟 Agent 一起做」的。</p>
+  </section>
+
+  <!-- 19 怎麼看 demo -->
+  <section class="slide">
+    <span class="kicker">看 Demo 的方法</span>
+    <h2>每跑一個 demo,問自己三句話</h2>
+    <ul style="margin-top:1vh">
+      <li><b>跑之前：</b>「這如果我自己做,要多久?」</li>
+      <li><b>跑的時候：</b>盯著螢幕 —— 它現在是不是在「自己決定下一步」?</li>
+      <li><b>跑完後：</b>剛剛它符合了四大條件的哪幾條?</li>
+    </ul>
+    <p class="sub" style="margin-top:2.4vh">⚠️ 現場提醒：我是直接開 Agent 做給你看,不是先錄好。<span class="accent2">翻車是正常的</span> —— 而那正好是最好的教材：AI 也會錯,所以判斷不能交出去。</p>
+  </section>
+
+  <!-- 20 段落：反思 -->
+  <section class="slide section" id="s-security">
+    <span class="kicker">第四站</span>
+    <h1>會用工具之外,<br>更要有 <span class="accent">AI 素養</span></h1>
+    <p class="sub" style="margin-top:2vh">Agent 有手腳 —— 所以更需要一個「會判斷」的人在後面。</p>
+  </section>
+
+  <!-- 21 AI 素養 -->
+  <section class="slide">
+    <span class="kicker">AI 素養</span>
+    <h2>未來老師該有的四個面向</h2>
+    <div class="grid" style="grid-template-columns:repeat(4,1fr);margin-top:.5vh">
+      <div class="card"><h3>懂原理</h3><p class="tag">它是「機率生成」,會一本正經地說錯話(幻覺)。懂它怎麼運作,才不會盲信。</p></div>
+      <div class="card"><h3>會查證</h3><p class="tag">AI 做的,人來判斷。<b>判斷不能外包</b> —— 這是老師最後一道防線。</p></div>
+      <div class="card"><h3>守底線</h3><p class="tag">學生個資不餵 AI、留意學術誠信、來路不明的工具不亂裝。</p></div>
+      <div class="card"><h3>能轉化</h3><p class="tag">教學生把 AI 當「<span class="accent">共學鷹架</span>」,而不是「大腦外包」。</p></div>
+    </div>
+    <p class="sub" style="margin-top:2.2vh">AI 的三種角色：<b>大腦外包 · 能力放大器 · 共學鷹架</b>。<br>老師的新課題 —— 在 Agent 時代,怎麼讓 AI 成為<span class="accent">鷹架</span>,而不是<span class="bad">外包</span>?</p>
+  </section>
+
+  <!-- 22 回扣文字雲 -->
+  <section class="slide">
+    <span class="kicker">回到開場</span>
+    <h2>還記得開場時,你們在 Padlet 上的回答嗎?</h2>
+    <p class="big" style="margin-top:2vh">現在再看一次 —— 你對 AI 的想法,跟剛剛還一樣嗎?</p>
+    <p class="big" style="margin-top:2vh">你現在知道 Agent 是 <span class="accent">「動手做事」</span> 了吧?</p>
+    <p class="sub" style="margin-top:2.6vh">（切回 Padlet,一起看看大家開場寫的內容)</p>
+  </section>
+
+  <!-- 23 收尾金句 -->
+  <section class="slide cover" id="s-closing">
+    <span class="kicker">收尾</span>
+    <p class="quote" style="line-height:1.45"><span class="mark">「</span>AI 會越來越強,<br>但它改變不了一個人的生命。<br><span class="accent">能改變生命的,是教育,是你們。</span><span class="mark">」</span></p>
+    <p class="sub" style="margin-top:3vh">好奇心、毅力、同理心 —— 這些需要真實生活經驗才能養成,沒有 AI 模擬得來。<br>工具從粉筆換到 Agent,但「讓一個人成為更好的人」,一直是老師在做的。</p>
+  </section>
+
+  <!-- 24 謝謝 -->
+  <section class="slide cover" id="s-thanks">
+    <h1>謝謝 <span class="accent">中山大學</span> 的未來老師們</h1>
+    <p class="eyebrow" style="margin-top:3vh">想自己動手玩 Agent?</p>
+    <ul style="margin-top:1vh">
+      <li>YouTube 頻道：<b>三師爸 Sense Bar</b> —— 安裝、Skills、四大 Agents 完整教學</li>
+      <li>你現在要做的兩件事：① 了解 Agent 能做什麼 ② 思考你要怎麼重新定義你的教學</li>
+    </ul>
+    <p class="sub" style="margin-top:3vh">Q&amp;A —— 什麼都可以問。</p>
+  </section>
+
+</div>
+
+<div class="bar" id="bar"></div>
+<div class="brand">AI Agents 在教育的應用 · 三師爸</div>
+<div class="hint">← → 翻頁　·　F 全螢幕</div>
+<div class="hud"><span id="cur">1</span> / <span id="total">24</span></div>
+
+<script>
+  const slides=[...document.querySelectorAll('.slide')];
+  let i=0;
+  const bar=document.getElementById('bar');
+  const cur=document.getElementById('cur');
+  document.getElementById('total').textContent=slides.length;
+  function show(n){
+    i=Math.max(0,Math.min(slides.length-1,n));
+    slides.forEach((s,k)=>s.classList.toggle('active',k===i));
+    bar.style.width=((i+1)/slides.length*100)+'%';
+    cur.textContent=i+1;
+  }
+  function next(){show(i+1);} function prev(){show(i-1);}
+  document.addEventListener('keydown',e=>{
+    if(['ArrowRight','ArrowDown','PageDown',' '].includes(e.key)){e.preventDefault();next();}
+    else if(['ArrowLeft','ArrowUp','PageUp'].includes(e.key)){e.preventDefault();prev();}
+    else if(e.key==='Home'){show(0);} else if(e.key==='End'){show(slides.length-1);}
+    else if(e.key==='f'||e.key==='F'){
+      if(!document.fullscreenElement)document.documentElement.requestFullscreen();
+      else document.exitFullscreen();
+    }
+  });
+  // 點擊右/左半邊翻頁
+  document.getElementById('deck').addEventListener('click',e=>{
+    if(e.clientX>window.innerWidth*0.6)next();
+    else if(e.clientX<window.innerWidth*0.4)prev();
+  });
+  show(0);
+</script>
+</body>
+</html>
